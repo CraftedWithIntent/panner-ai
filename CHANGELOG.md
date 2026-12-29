@@ -4,6 +4,16 @@ All notable changes to Panner AI are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `panner-ai run --filter REGEX` selects test cases by name before making requests. Invalid patterns and empty selections fail the run instead of reporting a misleading success.
+
+### Fixed
+
+- Allow the CLI to initialize reporters with an output path, including the default terminal reporter.
+
 ## [0.1.4] - 2026-09-15
 
 ### Added

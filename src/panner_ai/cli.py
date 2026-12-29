@@ -22,6 +22,11 @@ def run(
         "suite.yaml",
         help="Path to test suite YAML configuration file.",
     ),
+    name_filter: str | None = typer.Option(
+        None,
+        "--filter",
+        help="Run only test cases whose names match this regular expression.",
+    ),
     reporter: str = typer.Option(
         "terminal",
         "--reporter",
@@ -55,12 +60,12 @@ def run(
         raise typer.Exit(code=1)
 
     # Execute test suite
-    executor = TestExecutor(
-        config=suite_config,
-        baseline_file=baseline_file,
-    )
-
     try:
+        executor = TestExecutor(
+            config=suite_config,
+            baseline_file=baseline_file,
+            name_filter=name_filter,
+        )
         suite_report = asyncio.run(executor.run())
     except Exception as e:
         typer.echo(f"Error executing suite: {e}", err=True)
@@ -94,8 +99,8 @@ def run(
         elif reporter_name == "json" and not output:
             output_path = Path("results.json")
 
-        config = ReporterConfig(output_path=output_path)
-        reporter_instance = reporter_class(config)
+        reporter_config = ReporterConfig(output_path=output_path)
+        reporter_instance = reporter_class(reporter_config)
 
         try:
             reporter_instance.report(suite_report)

@@ -1,5 +1,6 @@
 import asyncio
 import json
+import re
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -61,6 +62,7 @@ class TestExecutor:
         config: SuiteConfig,
         baseline_file: str | None = None,
         max_workers: int = 5,
+        name_filter: str | None = None,
     ):
         """Initialize executor.
 
@@ -68,10 +70,15 @@ class TestExecutor:
             config: Parsed SuiteConfig from M1.1
             baseline_file: Path to baseline.json for regression comparison
             max_workers: Max concurrent HTTP requests (default 5)
+            name_filter: Optional regex to search for in each case name.
         """
         self.config = config
         self.baseline_file = baseline_file or "baseline.json"
         self.max_workers = max_workers
+        try:
+            self.name_filter = re.compile(name_filter) if name_filter is not None else None
+        except re.error as exc:
+            raise ValueError(f"Invalid --filter regular expression: {exc}") from exc
         self.baseline: dict[str, float] | None = None
 
     def _load_baseline(self) -> dict[str, float] | None:
@@ -145,6 +152,12 @@ class TestExecutor:
         Returns:
             SuiteReport with all results and baseline comparison
         """
+        cases = self.config.test_cases
+        if self.name_filter is not None:
+            cases = [case for case in cases if self.name_filter.search(case.name)]
+            if not cases:
+                raise ValueError("No test cases matched --filter")
+
         self.baseline = self._load_baseline()
 
         semaphore = asyncio.Semaphore(self.max_workers)
@@ -155,7 +168,7 @@ class TestExecutor:
 
         async with httpx.AsyncClient() as client:
             tasks = [
-                bounded_execute(client, spec) for spec in self.config.test_cases
+                bounded_execute(client, spec) for spec in cases
             ]
             results = await asyncio.gather(*tasks, return_exceptions=False)
 

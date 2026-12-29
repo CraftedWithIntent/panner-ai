@@ -2,6 +2,7 @@
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from pathlib import Path
 
 from panner_ai.executor.executor import SuiteReport
 
@@ -10,7 +11,7 @@ from panner_ai.executor.executor import SuiteReport
 class ReporterConfig:
     """Reporter configuration (immutable)."""
 
-    output_path = None  # None = stdout
+    output_path: Path | None = None  # None = stdout
 
 
 class Reporter(ABC):
